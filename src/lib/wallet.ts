@@ -109,16 +109,29 @@ export function createTransaction(
     );
   }
 
-  // RBF is enabled by default (sequence = 0xFFFFFFFE)
+  // RBF (Replace-By-Fee) implementation per BIP 125
+  // RBF is enabled by default (sequence = 0xFFFFFFFD)
+  // Sequence values:
+  //   - 0xFFFFFFFF = Final (RBF disabled)
+  //   - 0xFFFFFFFE = RBF enabled (0xFFFFFFFF - 1)
+  //   - 0xFFFFFFFD = RBF enabled (0xFFFFFFFF - 2, commonly used)
+  // Both 0xFFFFFFFE and 0xFFFFFFFD signal RBF capability
   // Set to 0xFFFFFFFF to disable RBF
-  const sequence = disableRbf ? 0xFFFFFFFF : 0xFFFFFFFE;
+  // 
+  // NOTE: For future enhancement, consider using @mempool/mempool.js package
+  // for better transaction analysis and RBF verification. However, this requires
+  // ensuring transactions are built correctly first (which we're doing here).
+  const sequence = disableRbf ? 0xFFFFFFFF : 0xFFFFFFFD;
 
+  // Add inputs with RBF sequence number
+  // Each input must have sequence < 0xFFFFFFFF to enable RBF (BIP 125)
+  // The sequence value is applied to all inputs uniformly
   let totalInput = 0;
   for (const utxo of utxos) {
     psbt.addInput({
       hash: utxo.txid,
       index: utxo.vout,
-      sequence,
+      sequence, // RBF sequence (0xFFFFFFFD) or final (0xFFFFFFFF)
       witnessUtxo: {
         script: bitcoin.payments.p2wpkh({ pubkey: keyPair.publicKey, network })
           .output!,
@@ -201,8 +214,18 @@ export function createTransaction(
   }
 
   // Finalize and extract transaction
+  // NOTE: The sequence numbers set above are preserved through finalization
+  // Verify RBF status by checking transaction inputs after extraction:
+  //   tx.ins[i].sequence < 0xFFFFFFFF means RBF is enabled
   psbt.finalizeAllInputs();
   const tx = psbt.extractTransaction();
+
+  // Verify RBF sequence is preserved (for debugging)
+  // Uncomment to verify RBF is properly set:
+  // const hasRbf = tx.ins.some(input => input.sequence < 0xFFFFFFFF);
+  // if (!disableRbf && !hasRbf) {
+  //   console.warn('Warning: RBF sequence not found in transaction inputs');
+  // }
 
   return tx.toHex();
 }
