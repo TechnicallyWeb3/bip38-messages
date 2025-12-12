@@ -141,9 +141,37 @@ export function createTransaction(
     value: recipientAmount,
   });
 
-  // Add OP_RETURN output if message is provided
+  // Calculate OP_RETURN output size for fee estimation (before adding it)
+  let opReturnSize = 0;
   if (message) {
     const data = Buffer.from(message, 'utf8');
+    const dataSize = data.length;
+    
+    // Calculate OP_RETURN script size:
+    // - OP_RETURN opcode: 1 byte
+    // - Push opcode overhead: 1-5 bytes depending on data size
+    //   - 1-75 bytes: 1 byte (direct push)
+    //   - 76-255 bytes: 2 bytes (OP_PUSHDATA1 + 1 byte length)
+    //   - 256-65535 bytes: 3 bytes (OP_PUSHDATA2 + 2 byte length)
+    //   - 65536+ bytes: 5 bytes (OP_PUSHDATA4 + 4 byte length)
+    let pushOverhead = 1; // Default: direct push (1-75 bytes)
+    if (dataSize > 75 && dataSize <= 255) {
+      pushOverhead = 2; // OP_PUSHDATA1 + 1 byte length
+    } else if (dataSize > 255 && dataSize <= 65535) {
+      pushOverhead = 3; // OP_PUSHDATA2 + 2 byte length
+    } else if (dataSize > 65535) {
+      pushOverhead = 5; // OP_PUSHDATA4 + 4 byte length
+    }
+    
+    const scriptSize = 1 + pushOverhead + dataSize; // OP_RETURN + push overhead + data
+    
+    // Output structure: 8 bytes (value) + varint(script length) + script
+    // Varint encoding: 1 byte for scripts up to 252 bytes, more for larger scripts
+    const scriptLengthVarint = scriptSize <= 252 ? 1 : (scriptSize <= 65535 ? 3 : 5);
+    
+    opReturnSize = 8 + scriptLengthVarint + scriptSize;
+    
+    // Now add the OP_RETURN output to the transaction
     const embed = bitcoin.payments.embed({ data: [data] });
     psbt.addOutput({
       script: embed.output!,
@@ -154,7 +182,7 @@ export function createTransaction(
   // Calculate fee (simple fee estimation: 1 sat/vbyte * estimated size)
   // Rough estimate: 180 bytes per input + 34 bytes per output + 10 bytes overhead
   const estimatedSize =
-    10 + utxos.length * 180 + 34 + (message ? 50 : 0); // Always account for recipient output
+    10 + utxos.length * 180 + 34 + opReturnSize; // Always account for recipient output + accurate OP_RETURN size
   const fee = estimatedSize; // 1 sat/vbyte
 
   // Add change output
