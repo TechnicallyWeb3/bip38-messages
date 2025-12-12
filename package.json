@@ -1,0 +1,43 @@
+{
+  "name": "bip38-messages",
+  "version": "1.2.0",
+  "description": "BIP38 wallet utility for loading encrypted keys and creating Bitcoin transactions with OP_RETURN messages",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "wallet:load": "npm run build && node --experimental-specifier-resolution=node dist/cli/wallet-load.js",
+    "wallet:transact": "npm run build && node --experimental-specifier-resolution=node dist/cli/wallet-transact.js",
+    "dev": "tsx",
+    "prepare": "npm run build"
+  },
+  "bin": {
+    "bip38-wallet-load": "./dist/cli/wallet-load.js",
+    "bip38-wallet-transact": "./dist/cli/wallet-transact.js"
+  },
+  "keywords": [
+    "bip38",
+    "bitcoin",
+    "wallet",
+    "ballet",
+    "segwit",
+    "op_return",
+    "cli"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "bip38": "^3.1.1",
+    "bitcoinjs-lib": "^6.1.5",
+    "commander": "^11.1.0",
+    "dotenv": "^16.3.1",
+    "ecpair": "^2.1.0",
+    "tiny-secp256k1": "^2.2.3"
+  },
+  "devDependencies": {
+    "@types/bip38": "^3.1.2",
+    "@types/node": "^20.10.5",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  }
+}

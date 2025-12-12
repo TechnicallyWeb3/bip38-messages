@@ -1,0 +1,12 @@
+src/
+tsconfig.json
+.env
+.env.example
+*.log
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+node_modules/
+
