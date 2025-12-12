@@ -89,7 +89,8 @@ Environment Variables:
   - BITCOIN_RPC_PASSWORD: RPC password
 
  Notes:
-   - Amount defaults to 0 (message-only transaction)
+   - Amount defaults to 0, but 546 sats (dust) is always sent to recipient
+   - This ensures the recipient sees the transaction and message
    - Message is stored using OP_RETURN (max 100KB with Bitcoin Core v30+)
    - Supports Ballet Real Bitcoin cards (SegWit)
    - UTXOs are automatically fetched from blockchain if not provided
@@ -243,7 +244,7 @@ async function main() {
     console.log('✅ Wallet loaded');
     console.log('📍 From:       ', walletInfo.address);
     console.log('📍 To:         ', options.to);
-    console.log('💰 Amount:     ', amount, 'BTC');
+    console.log('💰 Amount:     ', amount, 'BTC', amount === 0 ? '(+ 546 sats dust to recipient)' : '');
     if (options.message) {
       console.log('💬 Message:    ', options.message);
     }

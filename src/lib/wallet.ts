@@ -131,13 +131,15 @@ export function createTransaction(
   // Convert BTC to satoshis
   const amountSatoshis = Math.floor(amount * 100000000);
 
-  // Add output to recipient (if amount > 0)
-  if (amountSatoshis > 0) {
-    psbt.addOutput({
-      address: toAddress,
-      value: amountSatoshis,
-    });
-  }
+  // Add output to recipient
+  // Always send at least dust (546 sats) so the recipient sees the transaction
+  const DUST_LIMIT = 546;
+  const recipientAmount = amountSatoshis > 0 ? amountSatoshis : DUST_LIMIT;
+  
+  psbt.addOutput({
+    address: toAddress,
+    value: recipientAmount,
+  });
 
   // Add OP_RETURN output if message is provided
   if (message) {
@@ -152,11 +154,11 @@ export function createTransaction(
   // Calculate fee (simple fee estimation: 1 sat/vbyte * estimated size)
   // Rough estimate: 180 bytes per input + 34 bytes per output + 10 bytes overhead
   const estimatedSize =
-    10 + utxos.length * 180 + (amountSatoshis > 0 ? 34 : 0) + (message ? 50 : 0);
+    10 + utxos.length * 180 + 34 + (message ? 50 : 0); // Always account for recipient output
   const fee = estimatedSize; // 1 sat/vbyte
 
   // Add change output
-  const change = totalInput - amountSatoshis - fee;
+  const change = totalInput - recipientAmount - fee;
   if (change > 546) {
     // dust limit
     psbt.addOutput({

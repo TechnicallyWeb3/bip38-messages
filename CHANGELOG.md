@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.3] - 2024-12-12
+
+### Fixed
+- 🐛 **Critical: Transaction "touch" fix** - Transactions now always send at least dust (546 sats) to recipient
+  - Previously, amount=0 would skip creating output to recipient address
+  - Recipient would never see the transaction or message
+  - Now always creates recipient output with minimum 546 sats
+  - Ensures transactions appear in recipient's wallet history
+  - Properly associates OP_RETURN messages with recipient address
+
+### Changed
+- 📝 Updated documentation to reflect dust amount behavior
+- 🎨 Console output now shows "(+ 546 sats dust to recipient)" when amount=0
+
 ## [1.3.2] - 2024-12-12
 
 ### Added

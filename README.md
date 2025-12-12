@@ -141,6 +141,7 @@ npm run wallet:transact -- [options]
 **Note:** 
 - UTXOs are automatically fetched from the blockchain!
 - Transactions are automatically broadcast unless `--sign-only` is used!
+- Even with `amount = 0`, the tool sends 546 sats (dust) to the recipient so they see the transaction
 
 **Examples:**
 ```bash
@@ -403,10 +404,15 @@ npm run wallet:transact -- --to bc1q... --amount 0.0001 --disable-rbf
 ```
 Inputs:  UTXOs from your address
 Outputs: 
-  - Recipient output (if amount > 0)
+  - Recipient output (minimum 546 sats dust, or specified amount)
   - OP_RETURN output (if message provided)
   - Change output (back to your address)
 ```
+
+**Important:** The tool always sends at least 546 satoshis (dust limit) to the recipient address, even when amount is set to 0. This ensures:
+- The recipient sees the transaction in their wallet
+- They can view the OP_RETURN message associated with it
+- The transaction is properly indexed by block explorers
 
 ## Security Notes
 
