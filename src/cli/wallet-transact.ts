@@ -54,6 +54,10 @@ program
     '--skip-version-check',
     'Skip Bitcoin Core v30 version check (not recommended for messages > 80 bytes)',
   )
+  .option(
+    '--disable-rbf',
+    'Disable RBF (Replace-By-Fee). By default, RBF is enabled to allow fee bumping',
+  )
   .helpOption('-h, --help', 'Display help for command')
   .addHelpText(
     'after',
@@ -92,6 +96,7 @@ Environment Variables:
    - Transactions are automatically broadcast unless --sign-only is used
    - Use --sign-only to only sign and output hex for manual broadcast
    - For messages > 80 bytes, use --rpc-url with Bitcoin Core v30+ node
+   - RBF (Replace-By-Fee) is enabled by default - use --disable-rbf to disable
    
  ✅ By default, transactions are automatically broadcast to the network!
      Use --sign-only if you want to manually broadcast the transaction hex.
@@ -242,6 +247,8 @@ async function main() {
     if (options.message) {
       console.log('💬 Message:    ', options.message);
     }
+    const disableRbf = options.disableRbf || false;
+    console.log('🔄 RBF:        ', disableRbf ? 'Disabled' : 'Enabled (can replace with higher fee)');
     console.log();
 
     // Parse UTXOs if provided, otherwise fetch automatically
@@ -301,13 +308,15 @@ async function main() {
 
     // Create transaction
     try {
+      const disableRbf = options.disableRbf || false;
       const txHex = createTransaction(
         walletInfo.privateKeyWIF,
         options.to,
         amount,
         options.message,
         utxos,
-        network
+        network,
+        disableRbf
       );
 
       // Validate transaction hex before proceeding

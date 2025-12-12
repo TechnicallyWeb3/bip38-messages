@@ -135,6 +135,7 @@ npm run wallet:transact -- [options]
 - `--rpc-user <user>` - Bitcoin Core RPC username
 - `--rpc-password <password>` - Bitcoin Core RPC password
 - `--skip-version-check` - Skip Bitcoin Core v30 version check (not recommended for messages > 80 bytes)
+- `--disable-rbf` - Disable RBF (Replace-By-Fee). By default, RBF is enabled to allow fee bumping
 - `-h, --help` - Display help
 
 **Note:** 
@@ -377,6 +378,25 @@ OP_RETURN is a Bitcoin script opcode used to store data on the blockchain:
 - Use cases: Timestamping, proof of existence, messages, document hashes
 
 **Note:** For messages larger than 80 bytes, you must use a Bitcoin Core v30+ RPC node. The tool will automatically verify the node version when using `--rpc-url`.
+
+### RBF (Replace-By-Fee)
+
+**RBF is enabled by default** in all transactions. This allows you to:
+- Replace a transaction with a higher fee if it's stuck in the mempool
+- Increase transaction priority without creating a new transaction
+- Use fee bumping services to accelerate confirmation
+
+**To disable RBF:**
+```bash
+npm run wallet:transact -- --to bc1q... --amount 0.0001 --disable-rbf
+```
+
+**When to disable RBF:**
+- When you want to ensure a transaction cannot be replaced
+- For time-sensitive transactions where replacement could cause issues
+- When using services that don't support RBF transactions
+
+**Note:** Disabling RBF makes transactions final - they cannot be replaced even if stuck with low fees.
 
 ### Transaction Structure
 

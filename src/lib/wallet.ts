@@ -77,6 +77,7 @@ export function decryptBIP38Key(
  * @param message - Optional message to embed in OP_RETURN
  * @param utxos - Array of UTXOs to spend (must be provided)
  * @param network - Bitcoin network
+ * @param disableRbf - If true, disables RBF (Replace-By-Fee). Default: false (RBF enabled)
  * @returns Signed transaction hex
  */
 export function createTransaction(
@@ -85,7 +86,8 @@ export function createTransaction(
   amount: number = 0,
   message?: string,
   utxos?: UTXO[],
-  network: bitcoin.Network = bitcoin.networks.bitcoin
+  network: bitcoin.Network = bitcoin.networks.bitcoin,
+  disableRbf: boolean = false
 ): string {
   const keyPair = ECPair.fromWIF(fromWIF, network);
   const { address: fromAddress } = bitcoin.payments.p2wpkh({
@@ -107,11 +109,16 @@ export function createTransaction(
     );
   }
 
+  // RBF is enabled by default (sequence = 0xFFFFFFFE)
+  // Set to 0xFFFFFFFF to disable RBF
+  const sequence = disableRbf ? 0xFFFFFFFF : 0xFFFFFFFE;
+
   let totalInput = 0;
   for (const utxo of utxos) {
     psbt.addInput({
       hash: utxo.txid,
       index: utxo.vout,
+      sequence,
       witnessUtxo: {
         script: bitcoin.payments.p2wpkh({ pubkey: keyPair.publicKey, network })
           .output!,

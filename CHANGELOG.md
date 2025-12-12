@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.2] - 2024-12-12
+
+### Added
+- ✨ **RBF (Replace-By-Fee) Support** - Transactions now support RBF by default
+  - RBF enabled by default (sequence = 0xFFFFFFFE)
+  - New `--disable-rbf` flag to disable RBF when needed
+  - Allows fee bumping for stuck transactions
+  - Console output shows RBF status
+
+### Changed
+- 🔄 RBF is now enabled by default for all transactions
+- 📝 Updated documentation with RBF information
+
 ## [1.3.1] - 2024-12-12
 
 ### Changed

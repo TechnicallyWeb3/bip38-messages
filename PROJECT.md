@@ -333,7 +333,7 @@ npx tsx src/cli/wallet-load.ts --help
 - [ ] Hardware wallet integration
 - [ ] QR code generation
 - [ ] Transaction fee estimation
-- [ ] RBF (Replace-By-Fee) support
+- [x] RBF (Replace-By-Fee) support ✅
 - [ ] CPFP (Child-Pays-For-Parent)
 - [ ] Batch transactions
 
