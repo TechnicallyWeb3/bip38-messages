@@ -199,7 +199,7 @@ npm run wallet:load -- --env-vars MY_WALLET_KEY,MY_WALLET_PASS
 
 **Step 1:** Get UTXOs from block explorer
 ```bash
-curl https://blockstream.info/api/address/bc1qYOUR_ADDRESS/utxo
+curl https://mempool.space/api/address/bc1qYOUR_ADDRESS/utxo
 ```
 
 **Step 2:** Create transaction with UTXOs
@@ -218,7 +218,7 @@ npm run wallet:transact -- \
 bitcoin-cli sendrawtransaction <TRANSACTION_HEX>
 
 # Or using web service
-# Visit: https://blockstream.info/tx/push
+# Visit: https://mempool.space/tx/push
 # Paste the transaction hex
 ```
 
@@ -319,7 +319,7 @@ These are the same address types used by Ballet Real Bitcoin cards.
 
 **A:** The tool creates and signs transactions but doesn't broadcast them. You can broadcast using:
 1. Bitcoin CLI: `bitcoin-cli sendrawtransaction <hex>`
-2. Web services: https://blockstream.info/tx/push
+2. Web services: https://mempool.space/tx/push
 3. Other wallet software
 
 ### Q: What is OP_RETURN?
@@ -389,6 +389,6 @@ For issues, questions, or contributions:
 - **SegWit Info:** https://bitcoincore.org/en/2016/01/26/segwit-benefits/
 - **Ballet Wallet:** https://www.ballet.com/
 - **Block Explorers:**
-  - Mainnet: https://blockstream.info/
-  - Testnet: https://blockstream.info/testnet/
+  - Mainnet: https://mempool.space/
+  - Testnet: https://mempool.space/testnet/
 

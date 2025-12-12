@@ -124,13 +124,17 @@ npm run wallet:transact -- [options]
 **Options:**
 - `-t, --to <address>` - **Required** - Recipient Bitcoin address (bc1q...)
 - `-a, --amount <amount>` - Amount to send in BTC (default: `0`)
-- `-m, --message <message>` - Message to store using OP_RETURN (max 80 bytes)
+- `-m, --message <message>` - Message to store using OP_RETURN (max 100KB with Bitcoin Core v30+)
 - `-k, --private-key <key>` - BIP38 encrypted private key (starts with 6P)
 - `-p, --passphrase <passphrase>` - Passphrase to decrypt the BIP38 key
 - `-e, --env-vars <vars>` - Environment variable names (comma-separated, up to 2)
 - `-n, --network <network>` - Bitcoin network: `mainnet` or `testnet` (default: `mainnet`)
 - `--utxos <utxos>` - JSON string of UTXOs to spend (optional - auto-fetched if not provided)
 - `-s, --sign-only` - Only sign transaction without broadcasting (output hex for manual broadcast)
+- `--rpc-url <url>` - Bitcoin Core RPC URL (e.g., http://localhost:8332)
+- `--rpc-user <user>` - Bitcoin Core RPC username
+- `--rpc-password <password>` - Bitcoin Core RPC password
+- `--skip-version-check` - Skip Bitcoin Core v30 version check (not recommended for messages > 80 bytes)
 - `-h, --help` - Display help
 
 **Note:** 
@@ -203,8 +207,8 @@ Where:
 📄 Transaction ID (TXID):
 abc123def456...
 
-🔗 View on Blockstream:
-https://blockstream.info/tx/abc123def456...
+🔗 View on mempool:
+https://mempool.space/tx/abc123def456...
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 💡 Transaction is now in the mempool
@@ -233,7 +237,7 @@ https://blockstream.info/tx/abc123def456...
 💡 Sign-only mode: Transaction not broadcast
    To broadcast manually:
    1. bitcoin-cli sendrawtransaction <hex>
-   2. Or visit: https://blockstream.info/tx/push
+   2. Or visit: https://mempool.space/tx/push
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
@@ -242,7 +246,7 @@ https://blockstream.info/tx/abc123def456...
 **Good news!** UTXOs are now automatically fetched from the blockchain when you create a transaction. You don't need to manually provide them anymore!
 
 The tool will:
-- ✅ Automatically query Blockstream API for your address
+- ✅ Automatically query mempool API for your address
 - ✅ Select optimal UTXOs for your transaction
 - ✅ Display your balance before creating the transaction
 - ✅ Handle both mainnet and testnet
@@ -257,17 +261,49 @@ bitcoin-cli listunspent 1 9999999 '["bc1qYOUR_ADDRESS_HERE"]'
 ```
 
 **Using Block Explorers:**
-- **Blockstream** (Mainnet): https://blockstream.info/address/YOUR_ADDRESS
-- **Blockstream** (Testnet): https://blockstream.info/testnet/address/YOUR_ADDRESS
+- **mempool** (Mainnet): https://mempool.space/address/YOUR_ADDRESS
+- **mempool** (Testnet): https://mempool.space/testnet/address/YOUR_ADDRESS
 
 **Using APIs:**
 ```bash
-# Blockstream API (Mainnet)
-curl https://blockstream.info/api/address/bc1qYOUR_ADDRESS/utxo
+# mempool API (Mainnet)
+curl https://mempool.space/api/address/bc1qYOUR_ADDRESS/utxo
 
-# Blockstream API (Testnet)  
-curl https://blockstream.info/testnet/api/address/YOUR_ADDRESS/utxo
+# mempool API (Testnet)  
+curl https://mempool.space/testnet/api/address/YOUR_ADDRESS/utxo
 ```
+
+## Bitcoin Core RPC Configuration
+
+For messages larger than 80 bytes, you need to use a Bitcoin Core v30+ node. You can configure this via command-line options or environment variables.
+
+### Using Command-Line Options:
+
+```bash
+npm run wallet:transact -- \
+  --to bc1q... \
+  --message "Large message..." \
+  --rpc-url http://localhost:8332 \
+  --rpc-user myuser \
+  --rpc-password mypass
+```
+
+### Using Environment Variables:
+
+```env
+# Bitcoin Core RPC Configuration
+BITCOIN_RPC_URL=http://localhost:8332
+BITCOIN_RPC_USER=your_rpc_username
+BITCOIN_RPC_PASSWORD=your_rpc_password
+```
+
+**Features:**
+- ✅ Automatic Bitcoin Core version verification (ensures v30+ for large messages)
+- ✅ Direct transaction broadcasting to your own node
+- ✅ Support for messages up to 100KB
+- ✅ Fallback to mempool API if RPC not configured
+
+**Note:** The tool will automatically verify your Bitcoin Core version when broadcasting messages larger than 80 bytes. Use `--skip-version-check` to bypass this (not recommended).
 
 ## Environment Variables
 
@@ -281,6 +317,11 @@ PRIVATE_KEY=6PnXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 
 # Your passphrase for decrypting the BIP38 key
 PASSPHRASE=your-secret-passphrase-here
+
+# Optional: Bitcoin Core RPC Configuration (for messages > 80 bytes)
+BITCOIN_RPC_URL=http://localhost:8332
+BITCOIN_RPC_USER=your_rpc_username
+BITCOIN_RPC_PASSWORD=your_rpc_password
 ```
 
 ### Using Environment Variables:
@@ -331,9 +372,11 @@ This utility generates **P2WPKH (Pay to Witness Public Key Hash)** addresses:
 ### OP_RETURN Messages
 
 OP_RETURN is a Bitcoin script opcode used to store data on the blockchain:
-- Maximum size: ~80 bytes
+- Maximum size: ~80 bytes (legacy), up to ~100KB with Bitcoin Core v30+
 - Non-spendable output (data only)
-- Use cases: Timestamping, proof of existence, short messages
+- Use cases: Timestamping, proof of existence, messages, document hashes
+
+**Note:** For messages larger than 80 bytes, you must use a Bitcoin Core v30+ RPC node. The tool will automatically verify the node version when using `--rpc-url`.
 
 ### Transaction Structure
 
@@ -403,14 +446,24 @@ npx tsx src/cli/wallet-transact.ts --help
 - Provide UTXOs using `--utxos` flag
 
 ### "Message too long"
-- OP_RETURN messages are limited to ~80 bytes
-- Keep your messages short
+- OP_RETURN messages are limited to ~100KB with Bitcoin Core v30+
+- For messages > 80 bytes, use `--rpc-url` with a Bitcoin Core v30+ node
+- Keep your messages reasonable to avoid high transaction fees
+
+### "Bitcoin Core version check failed"
+- Your RPC node is running Bitcoin Core < v30.0.0
+- **Solution:** 
+  - Upgrade to Bitcoin Core v30.0.0 or higher for messages > 80 bytes
+  - Or reduce message size to 80 bytes or less
+  - Or use `--skip-version-check` (not recommended - transaction may fail)
 
 ## Future Enhancements
 
+- [x] Built-in UTXO fetching from block explorers ✅
+- [x] Automatic transaction broadcasting ✅
+- [x] Bitcoin Core RPC node support ✅
+- [x] Bitcoin Core version verification ✅
 - [ ] Support for additional address types (P2PKH, P2SH-P2WPKH)
-- [ ] Built-in UTXO fetching from block explorers
-- [ ] Automatic transaction broadcasting
 - [ ] Multi-signature support
 - [ ] Hardware wallet integration
 - [ ] QR code generation for addresses

@@ -45,7 +45,7 @@ npm run wallet:transact -- \
 Copy the transaction hex and broadcast it:
 
 **Option A - Web:**
-1. Go to https://blockstream.info/tx/push
+1. Go to https://mempool.space/tx/push
 2. Paste the hex
 3. Click "Broadcast"
 
@@ -144,7 +144,7 @@ npm run wallet:transact -- \
 ```
 
 The tool will:
-- ✅ Query Blockstream API for your UTXOs
+- ✅ Query mempool API for your UTXOs
 - ✅ Show your balance
 - ✅ Select optimal UTXOs
 - ✅ Create the transaction

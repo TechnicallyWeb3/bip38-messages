@@ -10,3 +10,8 @@ tsconfig.json
 .idea/
 node_modules/
 
+HELP.md
+USAGE.md
+PROJECT.md
+INSTALL.md
+QUICKSTART.md

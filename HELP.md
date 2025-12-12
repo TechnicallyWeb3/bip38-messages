@@ -256,7 +256,7 @@ npm run wallet:transact -- \
 ⚠️  Next Steps:
    1. Verify the transaction details above
    2. Broadcast using: bitcoin-cli sendrawtransaction <hex>
-   3. Or use a service like: https://blockstream.info/tx/push
+   3. Or use a service like: https://mempool.space/tx/push
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
@@ -441,7 +441,7 @@ const txHex = createTransaction(wallet.privateKeyWIF, toAddress, amount, message
 ### External Links
 - **BIP38 Spec:** https://github.com/bitcoin/bips/blob/master/bip-0038.mediawiki
 - **Bitcoin Docs:** https://developer.bitcoin.org/
-- **Block Explorer:** https://blockstream.info/
+- **Block Explorer:** https://mempool.space/
 - **Testnet Faucet:** https://testnet-faucet.mempool.co/
 
 ### Support

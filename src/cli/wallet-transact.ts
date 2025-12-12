@@ -4,7 +4,7 @@ import { Command } from 'commander';
 import { config } from 'dotenv';
 import { decryptBIP38Key, createTransaction, validateAddress } from '../lib/wallet.js';
 import { fetchConfirmedUTXOs, selectUTXOs, getBalance } from '../lib/utxo-fetcher.js';
-import { broadcastTransaction, validateTransactionHex } from '../lib/broadcast.js';
+import { broadcastTransaction, validateTransactionHex, verifyBitcoinCoreVersion30, getBitcoinCoreVersion, type RPCConfig } from '../lib/broadcast.js';
 import * as bitcoin from 'bitcoinjs-lib';
 
 // Load environment variables
@@ -38,6 +38,22 @@ program
     '-s, --sign-only',
     'Only sign the transaction without broadcasting (output hex for manual broadcast)',
   )
+  .option(
+    '--rpc-url <url>',
+    'Bitcoin Core RPC URL (e.g., http://localhost:8332)',
+  )
+  .option(
+    '--rpc-user <user>',
+    'Bitcoin Core RPC username',
+  )
+  .option(
+    '--rpc-password <password>',
+    'Bitcoin Core RPC password',
+  )
+  .option(
+    '--skip-version-check',
+    'Skip Bitcoin Core v30 version check (not recommended for messages > 80 bytes)',
+  )
   .helpOption('-h, --help', 'Display help for command')
   .addHelpText(
     'after',
@@ -46,6 +62,9 @@ Examples:
   $ wallet:transact --to bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh --amount 0.0001 --message "Hello Bitcoin"
   $ wallet:transact --to bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh --message "Storage only" --env-vars PRIVATE_KEY,PASSPHRASE
   $ wallet:transact --to bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh --amount 0.00005
+  
+  # Using Bitcoin Core RPC node (recommended for large messages)
+  $ wallet:transact --to bc1q... --message "Large message..." --rpc-url http://localhost:8332 --rpc-user myuser --rpc-password mypass
   
 UTXO Format:
   --utxos '[{"txid":"abc123...","vout":0,"value":100000}]'
@@ -59,14 +78,20 @@ Environment Variables:
   When using --env-vars, specify up to 2 comma-separated variable names:
   - First variable: Private key (BIP38 encrypted)
   - Second variable: Passphrase (optional)
+  
+  RPC Configuration (optional):
+  - BITCOIN_RPC_URL: Bitcoin Core RPC URL
+  - BITCOIN_RPC_USER: RPC username
+  - BITCOIN_RPC_PASSWORD: RPC password
 
  Notes:
    - Amount defaults to 0 (message-only transaction)
-   - Message is stored using OP_RETURN (max 80 bytes)
+   - Message is stored using OP_RETURN (max 100KB with Bitcoin Core v30+)
    - Supports Ballet Real Bitcoin cards (SegWit)
    - UTXOs are automatically fetched from blockchain if not provided
    - Transactions are automatically broadcast unless --sign-only is used
    - Use --sign-only to only sign and output hex for manual broadcast
+   - For messages > 80 bytes, use --rpc-url with Bitcoin Core v30+ node
    
  ✅ By default, transactions are automatically broadcast to the network!
      Use --sign-only if you want to manually broadcast the transaction hex.
@@ -148,10 +173,62 @@ async function main() {
       process.exit(1);
     }
 
-    // Validate message length
-    if (options.message && Buffer.from(options.message, 'utf8').length > 80) {
-      console.error('❌ Error: Message too long (max 80 bytes)');
+    // Validate message length - OP_RETURN is now ~100KB
+    if (options.message && Buffer.from(options.message, 'utf8').length > 100*1000) {
+      console.error('❌ Error: Message too long (max 100KB)');
       process.exit(1);
+    }
+
+    // Check RPC configuration
+    const rpcConfig: RPCConfig | undefined = options.rpcUrl ? {
+      url: options.rpcUrl,
+      username: options.rpcUser || process.env.BITCOIN_RPC_USER,
+      password: options.rpcPassword || process.env.BITCOIN_RPC_PASSWORD,
+    } : (process.env.BITCOIN_RPC_URL ? {
+      url: process.env.BITCOIN_RPC_URL,
+      username: process.env.BITCOIN_RPC_USER,
+      password: process.env.BITCOIN_RPC_PASSWORD,
+    } : undefined);
+
+    // Verify Bitcoin Core version if using RPC and message > 80 bytes
+    if (rpcConfig && options.message && !options.skipVersionCheck) {
+      const messageSize = Buffer.from(options.message, 'utf8').length;
+      if (messageSize > 80) {
+        console.log('🔍 Verifying Bitcoin Core version (requires v30+ for OP_RETURN > 80 bytes)...');
+        const isV30 = await verifyBitcoinCoreVersion30(rpcConfig);
+        
+        if (!isV30) {
+          const version = await getBitcoinCoreVersion(rpcConfig);
+          const versionStr = version 
+            ? `v${Math.floor(parseInt(version) / 10000)}.${Math.floor((parseInt(version) % 10000) / 100)}.${parseInt(version) % 100}`
+            : 'unknown';
+          
+          console.error('\n❌ Error: Bitcoin Core version check failed');
+          console.error(`   Detected version: ${versionStr}`);
+          console.error(`   Required: v30.0.0 or higher`);
+          console.error(`   Your message size: ${messageSize} bytes (requires v30+)`);
+          console.error('\n💡 Options:');
+          console.error('   1. Upgrade your Bitcoin Core node to v30.0.0 or higher');
+          console.error('   2. Use --skip-version-check (not recommended - transaction may fail)');
+          console.error('   3. Reduce message size to 80 bytes or less');
+          process.exit(1);
+        }
+        
+        const version = await getBitcoinCoreVersion(rpcConfig);
+        const versionStr = version 
+          ? `v${Math.floor(parseInt(version) / 10000)}.${Math.floor((parseInt(version) % 10000) / 100)}.${parseInt(version) % 100}`
+          : 'unknown';
+        console.log(`✅ Bitcoin Core version verified: ${versionStr}\n`);
+      }
+    } else if (!rpcConfig && options.message && !options.signOnly) {
+      const messageSize = Buffer.from(options.message, 'utf8').length;
+      if (messageSize > 80) {
+        console.warn('\n⚠️  Warning: Using mempool API (version unknown)');
+        console.warn(`   Your message size: ${messageSize} bytes`);
+        console.warn('   mempool API supports large OP_RETURN data, but version verification unavailable');
+        console.warn('   Consider using --rpc-url to connect to your own v30+ node for version verification');
+        console.warn('   Or use --sign-only to create transaction without broadcasting\n');
+      }
     }
 
     console.log('🔐 Preparing transaction...\n');
@@ -178,7 +255,7 @@ async function main() {
         process.exit(1);
       }
     } else {
-      // Automatically fetch UTXOs from Blockstream API
+      // Automatically fetch UTXOs from mempool API
       console.log('🔍 Fetching UTXOs from blockchain...');
       try {
         const allUtxos = await fetchConfirmedUTXOs(walletInfo.address, network);
@@ -190,7 +267,10 @@ async function main() {
           console.log();
           console.log('💡 You can:');
           console.log('   1. Send Bitcoin to this address and wait for confirmation');
-          console.log('   2. Check your address on: https://blockstream.info/address/' + walletInfo.address);
+          const explorerUrl = network === bitcoin.networks.testnet
+            ? `https://mempool.space/testnet/address/${walletInfo.address}`
+            : `https://mempool.space/address/${walletInfo.address}`;
+          console.log(`   2. Check your address on: ${explorerUrl}`);
           process.exit(1);
         }
 
@@ -245,14 +325,17 @@ async function main() {
         console.log('💡 Sign-only mode: Transaction not broadcast');
         console.log('   To broadcast manually:');
         console.log('   1. bitcoin-cli sendrawtransaction <hex>');
-        console.log('   2. Or visit: https://blockstream.info/tx/push');
+        const pushUrl = network === bitcoin.networks.testnet
+          ? 'https://mempool.space/testnet/tx/push'
+          : 'https://mempool.space/tx/push';
+        console.log(`   2. Or visit: ${pushUrl}`);
         console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
       } else {
         // Default mode: broadcast automatically
         console.log('📡 Broadcasting transaction to network...\n');
         
         try {
-          const txid = await broadcastTransaction(txHex, network);
+          const txid = await broadcastTransaction(txHex, network, rpcConfig);
           
           console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
           console.log('✅ Transaction broadcast successfully!');
@@ -262,10 +345,10 @@ async function main() {
           console.log();
           
           const explorerUrl = network === bitcoin.networks.testnet
-            ? `https://blockstream.info/testnet/tx/${txid}`
-            : `https://blockstream.info/tx/${txid}`;
+            ? `https://mempool.space/testnet/tx/${txid}`
+            : `https://mempool.space/tx/${txid}`;
           
-          console.log('🔗 View on Blockstream:');
+          console.log('🔗 View on mempool:');
           console.log(explorerUrl);
           console.log();
           console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
@@ -283,7 +366,10 @@ async function main() {
           console.log();
           console.log('💡 You can manually broadcast using:');
           console.log('   1. bitcoin-cli sendrawtransaction <hex>');
-          console.log('   2. Or visit: https://blockstream.info/tx/push');
+          const pushUrl = network === bitcoin.networks.testnet
+            ? 'https://mempool.space/testnet/tx/push'
+            : 'https://mempool.space/tx/push';
+          console.log(`   2. Or visit: ${pushUrl}`);
           console.log();
           process.exit(1);
         }

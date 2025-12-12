@@ -14,7 +14,7 @@ export interface UTXO {
   };
 }
 
-interface BlockstreamUTXO {
+interface MempoolUTXO {
   txid: string;
   vout: number;
   value: number;
@@ -25,7 +25,7 @@ interface BlockstreamUTXO {
 }
 
 /**
- * Fetches UTXOs for a given address from Blockstream API
+ * Fetches UTXOs for a given address from mempool API
  * @param address - Bitcoin address to query
  * @param network - Bitcoin network (mainnet or testnet)
  * @returns Array of UTXOs
@@ -36,8 +36,8 @@ export async function fetchUTXOs(
 ): Promise<UTXO[]> {
   const isTestnet = network === bitcoin.networks.testnet;
   const baseUrl = isTestnet
-    ? 'https://blockstream.info/testnet/api'
-    : 'https://blockstream.info/api';
+    ? 'https://mempool.space/testnet/api'
+    : 'https://mempool.space/api';
 
   const url = `${baseUrl}/address/${address}/utxo`;
 
@@ -52,7 +52,7 @@ export async function fetchUTXOs(
       throw new Error(`Failed to fetch UTXOs: ${response.statusText} (${response.status})`);
     }
 
-    const utxos = await response.json() as BlockstreamUTXO[];
+    const utxos = await response.json() as MempoolUTXO[];
 
     // Transform the response to match our UTXO interface
     return utxos.map((utxo) => ({

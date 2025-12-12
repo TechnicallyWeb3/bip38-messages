@@ -2,6 +2,48 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.1] - 2024-12-12
+
+### Changed
+- 🔄 **Switched from Blockstream to mempool API** - Now using mempool.space for all API calls
+  - Updated broadcast endpoint to mempool.space
+  - Updated UTXO fetching to mempool.space
+  - Updated all explorer links to mempool.space
+  - mempool API supports large OP_RETURN data (up to 100KB)
+- 📝 Updated all documentation to reflect mempool API usage
+- 🎨 Updated console messages and help text
+
+### Improved
+- Better support for large OP_RETURN messages via mempool API
+- More accurate API endpoint references throughout codebase
+
+## [1.3.0] - 2024-12-12
+
+### Added
+- ✨ **Bitcoin Core RPC Node Support** - Connect to your own Bitcoin Core node!
+  - New `--rpc-url`, `--rpc-user`, and `--rpc-password` options
+  - Direct transaction broadcasting to Bitcoin Core RPC nodes
+  - Support for environment variables: `BITCOIN_RPC_URL`, `BITCOIN_RPC_USER`, `BITCOIN_RPC_PASSWORD`
+- 🔍 **Bitcoin Core Version Verification** - Automatic version checking for large messages
+  - Verifies Bitcoin Core v30+ when using messages > 80 bytes
+  - Displays detected version and requirements
+  - New `--skip-version-check` flag to bypass verification (not recommended)
+- 📦 Enhanced `broadcast.ts` module with new utilities:
+  - `getBitcoinCoreVersion()` - Query Bitcoin Core version from RPC node
+  - `verifyBitcoinCoreVersion30()` - Verify node supports v30+ features
+  - `broadcastViaRPC()` - Broadcast transactions via Bitcoin Core RPC
+
+### Changed
+- 📈 Increased OP_RETURN message limit from 80 bytes to ~100KB (with Bitcoin Core v30+)
+- 📝 Updated all documentation to reflect 100KB limit and RPC configuration
+- ⚠️ Added warnings when using mempool API with messages > 80 bytes
+- 🎨 Improved help text with RPC configuration examples
+
+### Improved
+- Better error messages for version compatibility issues
+- More informative console output showing detected Bitcoin Core versions
+- Enhanced security with support for RPC authentication
+
 ## [1.2.0] - 2024-12-12
 
 ### Added
@@ -13,7 +55,7 @@ All notable changes to this project will be documented in this file.
   - Useful for manual review before broadcasting
   - Outputs transaction hex for manual broadcast
 - 📦 New `broadcast.ts` module with utilities:
-  - `broadcastTransaction()` - Broadcast to Blockstream API
+  - `broadcastTransaction()` - Broadcast to mempool API
   - `validateTransactionHex()` - Validate transaction before broadcast
 
 ### Changed
@@ -29,7 +71,7 @@ All notable changes to this project will be documented in this file.
 ## [1.1.0] - 2024-12-12
 
 ### Added
-- ✨ **Automatic UTXO Fetching** - UTXOs are now automatically fetched from Blockstream API
+- ✨ **Automatic UTXO Fetching** - UTXOs are now automatically fetched from mempool API
   - No need to manually provide `--utxos` flag anymore
   - Automatically selects optimal UTXOs for your transaction
   - Displays balance before creating transactions
