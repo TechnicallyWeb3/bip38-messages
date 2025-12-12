@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.4] - 2024-12-12
+
+### Added
+- ✨ **Optional `--to` flag** - Create data-only transactions without a recipient
+  - Omit `--to` to create a transaction with only OP_RETURN data + change
+  - Useful for storing data on blockchain without touching any wallet
+  - Validation ensures either `--to` or `--message` is provided
+  - Added example for data-only transaction in help text
+
+### Changed
+- 🔄 `--to` is now optional (was required)
+- 📝 Updated documentation and help text
+- 🎨 Console shows "(none - data-only transaction)" when no recipient
+
 ## [1.3.3] - 2024-12-12
 
 ### Fixed

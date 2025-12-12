@@ -16,7 +16,7 @@ program
   .name('wallet:transact')
   .description('Create a Bitcoin transaction with optional OP_RETURN message')
   .version('1.0.0')
-  .requiredOption('-t, --to <address>', 'Recipient Bitcoin address (bc1q...)')
+  .option('-t, --to <address>', 'Recipient Bitcoin address (optional - if omitted, message-only transaction)')
   .option('-a, --amount <amount>', 'Amount to send in BTC', '0')
   .option('-m, --message <message>', 'Message to store using OP_RETURN')
   .option('-k, --private-key <key>', 'BIP38 encrypted private key (starts with 6P)')
@@ -67,6 +67,9 @@ Examples:
   $ wallet:transact --to bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh --message "Storage only" --env-vars PRIVATE_KEY,PASSPHRASE
   $ wallet:transact --to bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh --amount 0.00005
   
+  # Data-only transaction (no recipient, just store message on blockchain)
+  $ wallet:transact --message "Permanent record on blockchain" --env-vars PRIVATE_KEY,PASSPHRASE
+  
   # Using Bitcoin Core RPC node (recommended for large messages)
   $ wallet:transact --to bc1q... --message "Large message..." --rpc-url http://localhost:8332 --rpc-user myuser --rpc-password mypass
   
@@ -89,8 +92,8 @@ Environment Variables:
   - BITCOIN_RPC_PASSWORD: RPC password
 
  Notes:
-   - Amount defaults to 0, but 546 sats (dust) is always sent to recipient
-   - This ensures the recipient sees the transaction and message
+   - --to is optional: omit to create a data-only transaction (no recipient touched)
+   - When --to is provided, 546 sats (dust) is sent to ensure recipient sees the tx
    - Message is stored using OP_RETURN (max 100KB with Bitcoin Core v30+)
    - Supports Ballet Real Bitcoin cards (SegWit)
    - UTXOs are automatically fetched from blockchain if not provided
@@ -166,8 +169,17 @@ async function main() {
         ? bitcoin.networks.testnet
         : bitcoin.networks.bitcoin;
 
-    // Validate recipient address
-    if (!validateAddress(options.to, network)) {
+    // Validate that at least --to or --message is provided
+    if (!options.to && !options.message) {
+      console.error('❌ Error: Either --to (recipient) or --message is required');
+      console.error('   Use --to to send BTC to an address');
+      console.error('   Use --message to store data on the blockchain');
+      console.error('   Use both for a transaction that touches a wallet with a message');
+      process.exit(1);
+    }
+
+    // Validate recipient address if provided
+    if (options.to && !validateAddress(options.to, network)) {
       console.error(`❌ Error: Invalid recipient address: ${options.to}`);
       process.exit(1);
     }
@@ -176,6 +188,13 @@ async function main() {
     const amount = parseFloat(options.amount);
     if (isNaN(amount) || amount < 0) {
       console.error(`❌ Error: Invalid amount: ${options.amount}`);
+      process.exit(1);
+    }
+
+    // Validate amount is 0 if no recipient (can't send BTC without a recipient)
+    if (!options.to && amount > 0) {
+      console.error('❌ Error: Cannot send BTC without a recipient address');
+      console.error('   Use --to <address> to specify recipient, or set --amount 0');
       process.exit(1);
     }
 
@@ -243,8 +262,12 @@ async function main() {
     const walletInfo = decryptBIP38Key(privateKey!, passphrase, network);
     console.log('✅ Wallet loaded');
     console.log('📍 From:       ', walletInfo.address);
-    console.log('📍 To:         ', options.to);
-    console.log('💰 Amount:     ', amount, 'BTC', amount === 0 ? '(+ 546 sats dust to recipient)' : '');
+    if (options.to) {
+      console.log('📍 To:         ', options.to);
+      console.log('💰 Amount:     ', amount, 'BTC', amount === 0 ? '(+ 546 sats dust to recipient)' : '');
+    } else {
+      console.log('📍 To:          (none - data-only transaction)');
+    }
     if (options.message) {
       console.log('💬 Message:    ', options.message);
     }

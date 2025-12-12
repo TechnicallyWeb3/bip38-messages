@@ -72,7 +72,7 @@ export function decryptBIP38Key(
 /**
  * Creates a Bitcoin transaction with optional OP_RETURN message
  * @param fromWIF - Private key in WIF format
- * @param toAddress - Recipient address
+ * @param toAddress - Recipient address (optional - if not provided, creates data-only transaction)
  * @param amount - Amount in BTC (defaults to 0 for message-only transactions)
  * @param message - Optional message to embed in OP_RETURN
  * @param utxos - Array of UTXOs to spend (must be provided)
@@ -82,7 +82,7 @@ export function decryptBIP38Key(
  */
 export function createTransaction(
   fromWIF: string,
-  toAddress: string,
+  toAddress: string | undefined,
   amount: number = 0,
   message?: string,
   utxos?: UTXO[],
@@ -101,6 +101,13 @@ export function createTransaction(
 
   // Create transaction builder
   const psbt = new bitcoin.Psbt({ network });
+
+  // Validate that at least one of toAddress or message is provided
+  if (!toAddress && !message) {
+    throw new Error(
+      'Either toAddress or message must be provided. Cannot create an empty transaction.'
+    );
+  }
 
   // Add inputs from UTXOs
   if (!utxos || utxos.length === 0) {
@@ -143,16 +150,19 @@ export function createTransaction(
 
   // Convert BTC to satoshis
   const amountSatoshis = Math.floor(amount * 100000000);
-
-  // Add output to recipient
-  // Always send at least dust (546 sats) so the recipient sees the transaction
   const DUST_LIMIT = 546;
-  const recipientAmount = amountSatoshis > 0 ? amountSatoshis : DUST_LIMIT;
-  
-  psbt.addOutput({
-    address: toAddress,
-    value: recipientAmount,
-  });
+
+  // Add output to recipient (if provided)
+  // When toAddress is provided, always send at least dust (546 sats) so the recipient sees the transaction
+  // When toAddress is not provided, create a data-only transaction (just OP_RETURN + change)
+  let recipientAmount = 0;
+  if (toAddress) {
+    recipientAmount = amountSatoshis > 0 ? amountSatoshis : DUST_LIMIT;
+    psbt.addOutput({
+      address: toAddress,
+      value: recipientAmount,
+    });
+  }
 
   // Calculate OP_RETURN output size for fee estimation (before adding it)
   let opReturnSize = 0;
@@ -194,8 +204,9 @@ export function createTransaction(
 
   // Calculate fee (simple fee estimation: 1 sat/vbyte * estimated size)
   // Rough estimate: 180 bytes per input + 34 bytes per output + 10 bytes overhead
+  const recipientOutputSize = toAddress ? 34 : 0; // Only count recipient output if address provided
   const estimatedSize =
-    10 + utxos.length * 180 + 34 + opReturnSize; // Always account for recipient output + accurate OP_RETURN size
+    10 + utxos.length * 180 + recipientOutputSize + opReturnSize; // Account for outputs actually created
   const fee = estimatedSize; // 1 sat/vbyte
 
   // Add change output
