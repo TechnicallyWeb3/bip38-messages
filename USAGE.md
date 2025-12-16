@@ -117,18 +117,26 @@ npm run wallet:transact -- [OPTIONS]
 
 | Flag | Description | Required | Default |
 |------|-------------|----------|---------|
-| `-t, --to <address>` | Recipient Bitcoin address | **Yes** | - |
+| `-t, --to <address>` | Recipient Bitcoin address | No* | - |
 | `-a, --amount <amount>` | Amount in BTC | No | `0` |
-| `-m, --message <message>` | OP_RETURN message (max 80 bytes) | No | - |
-| `-k, --private-key <key>` | BIP38 encrypted private key | No* | - |
+| `-m, --message <message>` | OP_RETURN message (max 100KB with RPC) | No* | - |
+| `-k, --private-key <key>` | BIP38 encrypted private key | No** | - |
 | `-p, --passphrase <pass>` | Passphrase to decrypt | No | - |
-| `-e, --env-vars <vars>` | Env var names (comma-separated, max 2) | No* | - |
+| `-e, --env-vars <vars>` | Env var names (comma-separated, max 2) | No** | - |
 | `-n, --network <network>` | Bitcoin network (`mainnet`/`testnet`) | No | `mainnet` |
-| `--utxos <json>` | JSON array of UTXOs | No** | - |
+| `--utxos <json>` | JSON array of UTXOs | No*** | - |
+| `--sign-only` | Sign only, don't broadcast | No | `false` |
+| `--disable-rbf` | Disable Replace-By-Fee | No | `false` |
+| `--replace-tx` | Allow replacing pending transactions | No | `false` |
+| `--rpc-url <url>` | Bitcoin Core RPC URL | No | - |
+| `--rpc-user <user>` | Bitcoin Core RPC username | No | - |
+| `--rpc-password <pass>` | Bitcoin Core RPC password | No | - |
+| `--skip-version-check` | Skip Bitcoin Core version check | No | `false` |
 | `-h, --help` | Display help | No | - |
 
-\* Either `--private-key`, `--env-vars`, or `PRIVATE_KEY` environment variable must be set  
-\*\* Required for creating valid transactions that can be broadcast
+\* Either `--to` or `--message` must be provided  
+\*\* Either `--private-key`, `--env-vars`, or `PRIVATE_KEY` environment variable must be set  
+\*\*\* UTXOs are automatically fetched if not provided
 
 **Returns:**
 - Signed transaction hex
@@ -317,22 +325,35 @@ These are the same address types used by Ballet Real Bitcoin cards.
 
 ### Q: How do I broadcast my transaction?
 
-**A:** The tool creates and signs transactions but doesn't broadcast them. You can broadcast using:
+**A:** By default, transactions are automatically broadcast to the network! If you use `--sign-only`, you can manually broadcast using:
 1. Bitcoin CLI: `bitcoin-cli sendrawtransaction <hex>`
 2. Web services: https://mempool.space/tx/push
 3. Other wallet software
 
 ### Q: What is OP_RETURN?
 
-**A:** OP_RETURN is a Bitcoin script opcode that allows you to store up to 80 bytes of arbitrary data on the blockchain. It creates a provably unspendable output, commonly used for:
+**A:** OP_RETURN is a Bitcoin script opcode that allows you to store arbitrary data on the blockchain. With Bitcoin Core v30+, you can store up to 100KB. It creates a provably unspendable output, commonly used for:
 - Timestamping documents
 - Proof of existence
-- Short messages
+- Messages
 - Metadata
 
 ### Q: Why do I need UTXOs?
 
-**A:** UTXOs (Unspent Transaction Outputs) are the inputs for your transaction. They represent the Bitcoin you have available to spend. Without UTXOs, you can't create a valid transaction.
+**A:** UTXOs (Unspent Transaction Outputs) are the inputs for your transaction. They represent the Bitcoin you have available to spend. The tool automatically fetches UTXOs from the blockchain, so you don't need to provide them manually.
+
+### Q: What is RBF and transaction replacement?
+
+**A:** RBF (Replace-By-Fee) allows you to replace a pending transaction with a new one that has a higher fee. By default:
+- RBF is enabled on all transactions
+- The tool avoids reusing UTXOs from pending transactions
+- Multiple transactions can coexist in the mempool
+
+To explicitly replace a pending transaction, use `--replace-tx`. This allows reusing UTXOs from pending transactions but requires a higher fee than the original.
+
+### Q: Can I submit multiple transactions at once?
+
+**A:** Yes! By default, the tool filters out UTXOs that are already spent in pending transactions. This allows you to submit multiple transactions simultaneously, and they will coexist in the mempool using different UTXOs.
 
 ### Q: How do I get testnet Bitcoin?
 

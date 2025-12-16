@@ -136,6 +136,7 @@ npm run wallet:transact -- [options]
 - `--rpc-password <password>` - Bitcoin Core RPC password
 - `--skip-version-check` - Skip Bitcoin Core v30 version check (not recommended for messages > 80 bytes)
 - `--disable-rbf` - Disable RBF (Replace-By-Fee). By default, RBF is enabled to allow fee bumping
+- `--replace-tx` - Allow replacing pending transactions by reusing their UTXOs (requires RBF)
 - `-h, --help` - Display help
 
 **Note:** 
@@ -398,6 +399,30 @@ npm run wallet:transact -- --to bc1q... --amount 0.0001 --disable-rbf
 - When using services that don't support RBF transactions
 
 **Note:** Disabling RBF makes transactions final - they cannot be replaced even if stuck with low fees.
+
+### Transaction Replacement
+
+**By default, the tool avoids reusing UTXOs from pending transactions.** This prevents accidental transaction replacement and allows multiple transactions to coexist in the mempool.
+
+**To explicitly replace a pending transaction:**
+```bash
+npm run wallet:transact -- --to bc1q... --amount 0.0001 --replace-tx
+```
+
+The `--replace-tx` flag allows the transaction to reuse UTXOs that are already spent in pending transactions. When replacing:
+- The new transaction must have a higher fee than the original
+- RBF must be enabled (it is by default)
+- The original transaction will be replaced in the mempool
+
+**When to use `--replace-tx`:**
+- To bump the fee on a stuck transaction
+- To update the message or recipient of a pending transaction
+- To cancel a transaction by sending funds back to yourself with higher fee
+
+**Default behavior (without `--replace-tx`):**
+- Only uses UTXOs that are not spent in pending transactions
+- Allows multiple transactions to be submitted simultaneously
+- Each transaction uses different UTXOs and coexists in the mempool
 
 ### Transaction Structure
 

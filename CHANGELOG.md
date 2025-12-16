@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.5] - 2024-12-13
+
+### Added
+- ✨ **`--replace-tx` flag** - Explicit control over transaction replacement
+  - New flag to allow replacing pending transactions by reusing their UTXOs
+  - Requires RBF to be enabled (default behavior)
+  - Must provide higher fee than original transaction
+
+### Fixed
+- 🐛 **Critical: UTXO reuse prevention** - Prevents accidental transaction replacement
+  - By default, filters out UTXOs that are already spent in pending transactions
+  - Allows multiple transactions to coexist in the mempool using different UTXOs
+  - Fixes "insufficient fee, rejecting replacement" errors when submitting multiple transactions
+  - Queries mempool for pending transactions and excludes their spent UTXOs
+  - Only reuses UTXOs when `--replace-tx` is explicitly provided
+
+### Changed
+- 🔄 UTXO fetching now checks for pending transactions by default
+- 📝 Updated documentation with transaction replacement behavior
+- 🎨 Console shows warning when `--replace-tx` is used
+- 💡 Better error messages when no UTXOs are available
+
 ## [1.3.4] - 2024-12-12
 
 ### Added

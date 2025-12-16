@@ -80,6 +80,11 @@ npm run wallet:transact -- --to bc1q... --amount 0.0001 --message "Hi" --env-var
 npm run wallet:transact -- --to bc1q... --message "Timestamp" --env-vars PRIVATE_KEY,PASSPHRASE
 ```
 
+### Replace a pending transaction (fee bump)
+```bash
+npm run wallet:transact -- --to bc1q... --amount 0.0001 --message "Updated" --replace-tx --env-vars PRIVATE_KEY,PASSPHRASE
+```
+
 ### Get help
 ```bash
 npm run wallet:load -- --help

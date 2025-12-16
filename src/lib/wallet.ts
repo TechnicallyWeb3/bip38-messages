@@ -149,7 +149,7 @@ export function createTransaction(
   }
 
   // Convert BTC to satoshis
-  const amountSatoshis = Math.floor(amount * 100000000);
+  const amountSatoshis = Math.round(amount * 100000000);
   const DUST_LIMIT = 546;
 
   // Add output to recipient (if provided)

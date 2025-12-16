@@ -58,6 +58,10 @@ program
     '--disable-rbf',
     'Disable RBF (Replace-By-Fee). By default, RBF is enabled to allow fee bumping',
   )
+  .option(
+    '--replace-tx',
+    'Allow replacing pending transactions by reusing their UTXOs (requires RBF)',
+  )
   .helpOption('-h, --help', 'Display help for command')
   .addHelpText(
     'after',
@@ -97,6 +101,8 @@ Environment Variables:
    - Message is stored using OP_RETURN (max 100KB with Bitcoin Core v30+)
    - Supports Ballet Real Bitcoin cards (SegWit)
    - UTXOs are automatically fetched from blockchain if not provided
+   - By default, UTXOs spent in pending transactions are excluded
+   - Use --replace-tx to allow replacing pending transactions (requires RBF)
    - Transactions are automatically broadcast unless --sign-only is used
    - Use --sign-only to only sign and output hex for manual broadcast
    - For messages > 80 bytes, use --rpc-url with Bitcoin Core v30+ node
@@ -289,7 +295,9 @@ async function main() {
       // Automatically fetch UTXOs from mempool API
       console.log('🔍 Fetching UTXOs from blockchain...');
       try {
-        const allUtxos = await fetchConfirmedUTXOs(walletInfo.address, network);
+        // Allow pending spends only if --replace-tx is explicitly set
+        const allowPendingSpends = options.replaceTx || false;
+        const allUtxos = await fetchConfirmedUTXOs(walletInfo.address, network, allowPendingSpends);
         
         if (allUtxos.length === 0) {
           console.error('\n❌ Error: No confirmed UTXOs found for this address');
@@ -302,6 +310,10 @@ async function main() {
             ? `https://mempool.space/testnet/address/${walletInfo.address}`
             : `https://mempool.space/address/${walletInfo.address}`;
           console.log(`   2. Check your address on: ${explorerUrl}`);
+          console.log(`   3. Wait for pending transactions to confirm`);
+          if (!allowPendingSpends) {
+            console.log(`   4. Use --replace-tx to replace pending transactions (requires higher fee)`);
+          }
           process.exit(1);
         }
 
@@ -317,6 +329,9 @@ async function main() {
         
         console.log(`✅ Found ${allUtxos.length} UTXO(s), using ${utxos.length} for this transaction`);
         console.log(`💰 Balance:     ${balanceBTC} BTC`);
+        if (allowPendingSpends) {
+          console.log(`⚠️  Replace mode: May reuse UTXOs from pending transactions`);
+        }
       } catch (error) {
         console.error('\n❌ Error: Failed to fetch UTXOs from blockchain');
         if (error instanceof Error) {

@@ -327,13 +327,14 @@ npx tsx src/cli/wallet-load.ts --help
 ### Planned Features
 
 - [ ] Additional address types (P2PKH, P2SH-P2WPKH)
-- [ ] Built-in UTXO fetching
-- [ ] Automatic transaction broadcasting
+- [x] Built-in UTXO fetching ✅
+- [x] Automatic transaction broadcasting ✅
 - [ ] Multi-signature support
 - [ ] Hardware wallet integration
 - [ ] QR code generation
 - [ ] Transaction fee estimation
 - [x] RBF (Replace-By-Fee) support ✅
+- [x] Transaction replacement control ✅
 - [ ] CPFP (Child-Pays-For-Parent)
 - [ ] Batch transactions
 
